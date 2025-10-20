@@ -1,0 +1,60 @@
+version: '3'
+services:
+  mysql-customer-sofka:
+    image: mysql:8.3.0
+    container_name: mysql-customer-sofka
+    ports:
+      - 3306:3306
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql
+    volumes:
+      - ./mysql-customer-sofka:/var/lib/mysql
+      - ./docker/mysql/customer/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  mysql-transaction-sofka:
+    image: mysql:8.3.0
+    container_name: mysql-transaction-sofka
+    ports:
+      - 3307:3306
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql
+    volumes:
+      - ./mysql-transaction-sofka:/var/lib/mysql
+      - ./docker/mysql/transaction/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-transaction-sofka
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  sofka-customer-service:
+    image: joludocker24/sofka-customer-service:latest
+    container_name: customer-service
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      - mysql-customer-sofka
+      - rabbitmq
+    restart: on-failure
+
+  sofka-transaction-service:
+    image: joludocker24/sofka-transaction-service:latest
+    container_name: transaction-service
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      - mysql-transaction-sofka
+      - rabbitmq
+    restart: on-failure
+
+volumes:
+  rabbitmq_data:
+
